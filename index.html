@@ -99,57 +99,81 @@
 
 <script>
 /* ===== Penghubung versi GitHub Pages -> Google Apps Script Web App =====
-   Menggantikan google.script.run dengan fetch() ke Web App. */
+   Menggantikan google.script.run dengan fetch() ke Web App + layar PIN. */
 (function () {
   if (window.google && window.google.script) return; // sedang berjalan di dalam Apps Script
   window.KK_STANDALONE = true;
 
-  // OPSIONAL: isi URL Web App di sini agar tidak ditanya lagi. Contoh:
-  // var GAS_URL = 'https://script.google.com/macros/s/AKfycbzYj33wy7joZvBdf4Z3fbZy85r-x1k3Ro5q8eM1qdGBhkEV8aRlLp8sdYYYe4od9bL3/exec';
-  var GAS_URL = '';
+  // >>> ISI SEKALI: tempel URL Web App Anda (berakhiran /exec) di antara tanda kutip <<<
+  var GAS_URL = 'https://script.google.com/macros/s/AKfycbzYj33wy7joZvBdf4Z3fbZy85r-x1k3Ro5q8eM1qdGBhkEV8aRlLp8sdYYYe4od9bL3/exec';
 
   function ls(k, v) {
     try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
     return '';
   }
-  var memUrl = '', memPin = '';
-  function getUrl() {
-    var u = GAS_URL || memUrl || ls('kk_url');
-    if (!u) {
-      u = (window.prompt('Tempel URL Web App Google Apps Script (berakhiran /exec):') || '').trim();
-      if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(u)) throw new Error('URL Web App belum diisi atau tidak valid.');
-      memUrl = u; ls('kk_url', u);
-    }
-    return u;
+  var memPin = '', memUrl = '', overlayPromise = null;
+
+  /* ---- Layar PIN ---- */
+  function showLogin(msg, needUrl) {
+    if (overlayPromise) return overlayPromise;
+    overlayPromise = new Promise(function (resolve) {
+      var o = document.createElement('div');
+      o.style.cssText = 'position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#1E3A8A,#2563EB);font-family:Inter,system-ui,sans-serif';
+      o.innerHTML =
+        '<div style="background:#fff;border-radius:24px;padding:28px 22px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)">' +
+        '<div style="font-size:26px;font-weight:800;color:#1E3A8A;letter-spacing:.5px">KELUARGA KITA</div>' +
+        '<div style="font-size:13px;color:#64748B;margin:4px 0 20px">Transparansi Kas, Kebersamaan Keluarga.</div>' +
+        (needUrl ? '<input id="kkUrl" type="url" placeholder="URL Web App (/exec)" style="width:100%;box-sizing:border-box;min-height:50px;border:1.5px solid #CBD5E1;border-radius:14px;padding:0 14px;font-size:15px;margin-bottom:12px">' : '') +
+        '<input id="kkPin" type="password" autocomplete="current-password" placeholder="Masukkan PIN" style="width:100%;box-sizing:border-box;min-height:56px;border:1.5px solid #CBD5E1;border-radius:14px;padding:0 14px;font-size:22px;text-align:center;letter-spacing:4px">' +
+        '<div id="kkErr" style="color:#DC2626;font-size:14px;font-weight:600;min-height:20px;margin:10px 0 6px"></div>' +
+        '<button id="kkGo" style="width:100%;min-height:52px;border:0;border-radius:14px;background:#2563EB;color:#fff;font-size:17px;font-weight:700;cursor:pointer">Masuk</button></div>';
+      document.body.appendChild(o);
+      var pin = o.querySelector('#kkPin'), url = o.querySelector('#kkUrl'), err = o.querySelector('#kkErr');
+      err.textContent = msg || '';
+      function submit() {
+        var p = pin.value.trim();
+        if (needUrl) {
+          var u = url.value.trim();
+          if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(u)) { err.textContent = 'URL Web App tidak valid.'; return; }
+          memUrl = u; ls('kk_url', u);
+        }
+        if (!p) { err.textContent = 'PIN wajib diisi.'; return; }
+        memPin = p; o.remove(); overlayPromise = null; resolve(p);
+      }
+      o.querySelector('#kkGo').onclick = submit;
+      pin.onkeydown = function (e) { if (e.key === 'Enter') submit(); };
+      setTimeout(function () { (needUrl ? url : pin).focus(); }, 50);
+    });
+    return overlayPromise;
   }
-  function getPin(force) {
-    var p = force ? '' : (memPin || ls('kk_pin'));
-    if (!p) {
-      p = (window.prompt('Masukkan PIN aplikasi:') || '').trim();
-      if (!p) throw new Error('PIN wajib diisi.');
-      memPin = p; ls('kk_pin', p);
-    }
-    return p;
+  function getUrl() { return GAS_URL || memUrl || ls('kk_url'); }
+  function getPin(msg) {
+    var p = msg ? '' : (memPin || ls('kk_pin'));
+    if (p) return Promise.resolve(p);
+    return showLogin(msg, !getUrl());
   }
-  function call(fn, args, retried) {
-    var url, pin;
-    try { url = getUrl(); pin = getPin(false); } catch (e) { return Promise.reject(e); }
-    return fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, pin: pin }) })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (res && res.code === 'PIN' && !retried) { memPin = ''; ls('kk_pin', null); getPin(true); return call(fn, args, true); }
+  function post(fn, args, pin) {
+    return fetch(getUrl(), { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, pin: pin }) })
+      .then(function (r) { return r.json(); });
+  }
+  function attempt(fn, args, msg) {
+    return getPin(msg).then(function (pin) {
+      return post(fn, args, pin).then(function (res) {
+        if (res && (res.code === 'PIN' || res.code === 'LOCKED')) { memPin = ''; ls('kk_pin', null); return attempt(fn, args, res.message); }
+        if (res && res.ok) { memPin = (fn === 'apiChangePin') ? String(args[0]).trim() : pin; ls('kk_pin', memPin); }
         return res;
       });
+    });
   }
-  window.kkReset = function () { ls('kk_url', null); ls('kk_pin', null); memUrl = ''; memPin = ''; location.reload(); };
+  window.kkLogout = function () { ls('kk_pin', null); memPin = ''; location.reload(); };
 
   function runner(ok, fail) {
     return new Proxy({}, { get: function (_, name) {
       if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
       if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
       return function () {
-        call(String(name), Array.prototype.slice.call(arguments)).then(ok, function (e) {
-          fail(new Error(e && e.message === 'Failed to fetch' ? 'Gagal terhubung ke server. Periksa internet dan URL Web App (akses harus "Anyone").' : (e && e.message) || String(e)));
+        attempt(String(name), Array.prototype.slice.call(arguments), '').then(ok, function (e) {
+          fail(new Error(e && e.message === 'Failed to fetch' ? 'Gagal terhubung ke server. Periksa internet dan pastikan akses Web App = "Anyone".' : (e && e.message) || String(e)));
         });
       };
     } });
@@ -646,13 +670,28 @@ function openSettings() {
     '<div><label class="lbl">Nomor rekening</label><input id="sNo" class="inp" inputmode="numeric" maxlength="40" value="' + esc(s.nomorRekening) + '"></div>' +
     '<div><label class="lbl">Nama pengurus</label><input id="sPeng" class="inp" maxlength="80" value="' + esc(s.namaPengurus) + '"></div></div>' +
     '<p class="text-xs text-slate-500 mt-3">Rekening dan nama pengurus akan muncul di bagian bawah laporan.</p>' +
-    (window.KK_STANDALONE ? '<button class="btn btn-ghost btn-sm w-full mt-3" onclick="kkReset()">Ganti URL Server / PIN</button>' : '') +
+    (window.KK_STANDALONE ? '<div class="grid grid-cols-2 gap-3 mt-3"><button class="btn btn-soft btn-sm" onclick="openChangePin()">Ubah PIN</button><button class="btn btn-ghost btn-sm" onclick="kkLogout()">Keluar</button></div>' : '') +
     '<div class="grid grid-cols-2 gap-3 mt-5"><button class="btn btn-ghost" onclick="closeModal(true)">Batal</button><button id="sSave" class="btn btn-primary" onclick="saveSettings()">Simpan</button></div>');
 }
 function saveSettings() {
   var btn = $('#sSave'); setBusy(btn, true);
   api('apiSaveSettings', { namaAplikasi: $('#sApp').value, namaRekening: $('#sRek').value, nomorRekening: $('#sNo').value, namaPengurus: $('#sPeng').value })
     .then(function (st) { S.settings = st; applyBrand(); closeModal(); toast('Pengaturan berhasil disimpan.'); if (S.page === 'laporan') LOADERS.laporan(); })
+    .catch(function (e) { setBusy(btn, false); toast(e.message, 'err'); });
+}
+function openChangePin() {
+  openModal('<div class="flex items-center justify-between mb-4"><h3 class="text-xl font-extrabold text-navy">Ubah PIN</h3><button class="p-2 text-slate-500" onclick="closeModal(true)">' + ico('x') + '</button></div>' +
+    '<div class="space-y-3"><div><label class="lbl">PIN baru (4–20 karakter)</label><input id="pinNew" type="password" class="inp" autocomplete="new-password"></div>' +
+    '<div><label class="lbl">Ulangi PIN baru</label><input id="pinNew2" type="password" class="inp" autocomplete="new-password"></div></div>' +
+    '<p class="text-xs text-slate-500 mt-3">Perangkat lain akan diminta memasukkan PIN baru.</p>' +
+    '<div class="grid grid-cols-2 gap-3 mt-5"><button class="btn btn-ghost" onclick="closeModal(true)">Batal</button><button id="pinSave" class="btn btn-primary" onclick="saveNewPin()">Simpan PIN</button></div>');
+}
+function saveNewPin() {
+  var a = $('#pinNew').value.trim(), b = $('#pinNew2').value.trim();
+  if (a.length < 4) { toast('PIN minimal 4 karakter.', 'err'); return; }
+  if (a !== b) { toast('Pengulangan PIN tidak sama.', 'err'); return; }
+  var btn = $('#pinSave'); setBusy(btn, true);
+  api('apiChangePin', a).then(function () { closeModal(); toast('PIN berhasil diubah.'); })
     .catch(function (e) { setBusy(btn, false); toast(e.message, 'err'); });
 }
 function applyBrand() {
