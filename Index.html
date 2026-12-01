@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KELUARGA KITA – Kas Bersama</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) {
+    tailwind.config = { theme: { extend: {
+      colors: { primary: '#2563EB', navy: '#1E3A8A', bg: '#F1F5F9', ink: '#1E293B' },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+    } } };
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: #F1F5F9; color: #1E293B; }
+  .fade-up { animation: fadeUp .25s ease-out; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .skel { background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 16px; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  #topbar { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 100; overflow: hidden; display: none; background: #BFDBFE; }
+  #topbar::after { content: ''; position: absolute; inset: 0; width: 40%; background: #2563EB; animation: bar 1s infinite ease-in-out; }
+  @keyframes bar { 0% { left: -40%; } 100% { left: 100%; } }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: 0 1.25rem; border-radius: 14px; font-weight: 700; font-size: 1rem; transition: .15s; cursor: pointer; border: 0; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-primary { background: #2563EB; color: #fff; box-shadow: 0 6px 16px -6px rgba(37,99,235,.6); }
+  .btn-primary:hover { background: #1D4ED8; }
+  .btn-soft { background: #DBEAFE; color: #1E3A8A; }
+  .btn-soft:hover { background: #BFDBFE; }
+  .btn-ghost { background: #fff; color: #1E293B; border: 1.5px solid #CBD5E1; }
+  .btn-danger { background: #DC2626; color: #fff; }
+  .btn-wa { background: #16A34A; color: #fff; }
+  .btn-sm { min-height: 40px; padding: 0 .9rem; font-size: .9rem; border-radius: 12px; }
+  .inp { width: 100%; min-height: 48px; border: 1.5px solid #CBD5E1; border-radius: 14px; padding: .65rem .9rem; font-size: 1rem; background: #fff; color: #1E293B; }
+  .inp:focus { outline: none; border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
+  .lbl { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .35rem; color: #334155; }
+  .card { background: #fff; border-radius: 20px; box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px -12px rgba(30,58,138,.18); }
+  .badge { display: inline-flex; align-items: center; padding: .15rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+  .nav-btn { color: #64748B; }
+  .nav-btn.active { color: #2563EB; }
+  .side-btn { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .85rem 1rem; border-radius: 14px; font-weight: 600; color: #BFDBFE; text-align: left; }
+  .side-btn:hover { background: rgba(255,255,255,.08); }
+  .side-btn.active { background: #fff; color: #1E3A8A; }
+  .tbl th { font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; color: #64748B; font-weight: 700; padding: .7rem .6rem; background: #F8FAFC; text-align: left; }
+  .tbl td { padding: .8rem .6rem; border-top: 1px solid #E2E8F0; font-size: .92rem; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  pre.report { white-space: pre-wrap; word-break: break-word; font-family: 'Inter', system-ui, sans-serif; font-size: .95rem; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="topbar"></div>
+
+<div class="min-h-screen lg:pl-64">
+  <!-- Sidebar desktop -->
+  <aside class="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-navy text-white flex-col p-5 z-30">
+    <div class="flex items-center gap-3 mb-8 mt-2">
+      <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center" id="logoSide"></div>
+      <div>
+        <div class="font-extrabold tracking-wide leading-tight appName">KELUARGA KITA</div>
+        <div class="text-[11px] text-blue-200 leading-tight">Kas Bersama</div>
+      </div>
+    </div>
+    <nav id="sideNav" class="space-y-1.5"></nav>
+    <div class="mt-auto">
+      <button class="side-btn" onclick="openSettings()"><span id="icoCogSide"></span> Pengaturan</button>
+      <p class="text-[11px] text-blue-200 px-3 mt-3">Transparansi Kas, Kebersamaan Keluarga.</p>
+    </div>
+  </aside>
+
+  <!-- Header mobile -->
+  <header class="lg:hidden sticky top-0 z-30 text-white" style="background: linear-gradient(135deg,#1E3A8A,#2563EB);">
+    <div class="flex items-center justify-between px-4 py-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center" id="logoTop"></div>
+        <div>
+          <div class="font-extrabold tracking-wide leading-tight appName">KELUARGA KITA</div>
+          <div class="text-[11px] text-blue-100 leading-tight">Transparansi Kas, Kebersamaan Keluarga.</div>
+        </div>
+      </div>
+      <button class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center" onclick="openSettings()" aria-label="Pengaturan" id="icoCogTop"></button>
+    </div>
+  </header>
+
+  <main id="view" class="max-w-4xl mx-auto px-4 py-5 pb-28 lg:pb-10 lg:px-8"></main>
+</div>
+
+<!-- Bottom nav mobile -->
+<nav id="bottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-6" style="padding-bottom: env(safe-area-inset-bottom);"></nav>
+
+<div id="modal"></div>
+<div id="toasts" class="fixed top-4 inset-x-4 z-[90] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+<script>
+/* ===== Penghubung versi GitHub Pages -> Google Apps Script Web App =====
+   Menggantikan google.script.run dengan fetch() ke Web App. */
+(function () {
+  if (window.google && window.google.script) return; // sedang berjalan di dalam Apps Script
+  window.KK_STANDALONE = true;
+
+  // OPSIONAL: isi URL Web App di sini agar tidak ditanya lagi. Contoh:
+  // var GAS_URL = 'https://script.google.com/macros/s/AKfycbzYj33wy7joZvBdf4Z3fbZy85r-x1k3Ro5q8eM1qdGBhkEV8aRlLp8sdYYYe4od9bL3/exec';
+  var GAS_URL = '';
+
+  function ls(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
+    return '';
+  }
+  var memUrl = '', memPin = '';
+  function getUrl() {
+    var u = GAS_URL || memUrl || ls('kk_url');
+    if (!u) {
+      u = (window.prompt('Tempel URL Web App Google Apps Script (berakhiran /exec):') || '').trim();
+      if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(u)) throw new Error('URL Web App belum diisi atau tidak valid.');
+      memUrl = u; ls('kk_url', u);
+    }
+    return u;
+  }
+  function getPin(force) {
+    var p = force ? '' : (memPin || ls('kk_pin'));
+    if (!p) {
+      p = (window.prompt('Masukkan PIN aplikasi:') || '').trim();
+      if (!p) throw new Error('PIN wajib diisi.');
+      memPin = p; ls('kk_pin', p);
+    }
+    return p;
+  }
+  function call(fn, args, retried) {
+    var url, pin;
+    try { url = getUrl(); pin = getPin(false); } catch (e) { return Promise.reject(e); }
+    return fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args, pin: pin }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.code === 'PIN' && !retried) { memPin = ''; ls('kk_pin', null); getPin(true); return call(fn, args, true); }
+        return res;
+      });
+  }
+  window.kkReset = function () { ls('kk_url', null); ls('kk_pin', null); memUrl = ''; memPin = ''; location.reload(); };
+
+  function runner(ok, fail) {
+    return new Proxy({}, { get: function (_, name) {
+      if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+      if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+      return function () {
+        call(String(name), Array.prototype.slice.call(arguments)).then(ok, function (e) {
+          fail(new Error(e && e.message === 'Failed to fetch' ? 'Gagal terhubung ke server. Periksa internet dan URL Web App (akses harus "Anyone").' : (e && e.message) || String(e)));
+        });
+      };
+    } });
+  }
+  window.google = { script: { run: runner(function () {}, function () {}) } };
+})();
+</script>
+<script>
+/* =============================================================
+   KELUARGA KITA – Frontend
+   Semua komunikasi ke backend lewat api() -> google.script.run
+   ============================================================= */
+var BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+var BULAN_S = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+var S = {
+  settings: { namaAplikasi: 'KELUARGA KITA', namaRekening: '', nomorRekening: '', namaPengurus: '' },
+  keluarga: [], years: [], now: { tanggal: '', bulan: 1, tahun: 2026 },
+  bulan: 1, tahun: 2026, page: 'dashboard',
+  editTrx: null, lastSaved: null,
+  riwayat: { bulan: 0, tahun: 0, q: '', limit: 50, data: null },
+  lap: null, lapBelum: false, chart: null, pending: 0
+};
+
+/* ---------- Util ---------- */
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function rp(n) { n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') + 'Rp' + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function rpShort(n) { n = Number(n) || 0; if (n >= 1e6) return (Math.round(n / 1e5) / 10) + ' jt'; if (n >= 1e3) return Math.round(n / 1e3) + ' rb'; return String(n); }
+function fmtTgl(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? (Number(m[3]) + ' ' + BULAN_S[Number(m[2]) - 1] + ' ' + m[1]) : esc(s); }
+function parseNom(s) { return parseInt(String(s || '').replace(/\D/g, ''), 10) || 0; }
+function debounce(fn, ms) { var t; return function () { var a = arguments; clearTimeout(t); t = setTimeout(function () { fn.apply(null, a); }, ms); }; }
+
+var ICONS = {
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6"/><circle cx="17.500" cy="9" r="2.500"/><path d="M17 14c3 0 4.800 1.900 4.800 5"/>',
+  plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  list: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.500 6.500l4 4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
+  wa: '<path d="M4 20l1.300-4.200A8 8 0 1 1 8.400 19z"/><path d="M9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1-.500-2-1.500-2.500-2.500l1-1-1-2z"/>',
+  down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  heart: '<path d="M12 20s-7-4.500-7-10a4 4 0 017-2.500A4 4 0 0119 10c0 5.500-7 10-7 10z"/>',
+  alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+  phone: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'
+};
+function ico(n, cls) { return '<svg class="' + (cls || 'w-6 h-6') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n] || '') + '</svg>'; }
+
+/* ---------- API wrapper (success + failure handler) ---------- */
+function api(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  S.pending++; $('#topbar').style.display = 'block';
+  return new Promise(function (resolve, reject) {
+    function done() { S.pending = Math.max(0, S.pending - 1); if (!S.pending) $('#topbar').style.display = 'none'; }
+    var runner = google.script.run
+      .withSuccessHandler(function (res) {
+        done();
+        if (res && res.ok) resolve(res.data); else reject(new Error((res && res.message) || 'Terjadi kesalahan pada server.'));
+      })
+      .withFailureHandler(function (err) {
+        done();
+        reject(new Error((err && err.message) || 'Gagal terhubung ke server. Periksa koneksi internet.'));
+      });
+    runner[fn].apply(runner, args);
+  });
+}
+
+/* ---------- Toast & modal ---------- */
+function toast(msg, type) {
+  var c = type === 'err' ? 'bg-red-600' : (type === 'info' ? 'bg-slate-800' : 'bg-emerald-600');
+  var el = document.createElement('div');
+  el.className = 'fade-up pointer-events-auto max-w-md w-full text-white rounded-2xl px-4 py-3 shadow-xl flex items-start gap-3 ' + c;
+  el.innerHTML = '<span class="mt-0.5">' + ico(type === 'err' ? 'alert' : 'check', 'w-5 h-5') + '</span><span class="font-semibold text-[15px] leading-snug">' + esc(msg) + '</span>';
+  $('#toasts').appendChild(el);
+  setTimeout(function () { el.style.transition = '.3s'; el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 300); }, type === 'err' ? 5500 : 3200);
+}
+var modalHook = null;
+function openModal(html) {
+  $('#modal').innerHTML = '<div class="fixed inset-0 z-[80] flex items-end sm:items-center justify-center"><div class="absolute inset-0 bg-slate-900/50" onclick="closeModal(true)"></div>' +
+    '<div class="relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto fade-up">' + html + '</div></div>';
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(byUser) {
+  var h = modalHook; modalHook = null;
+  $('#modal').innerHTML = ''; document.body.style.overflow = '';
+  if (h && byUser) h(false);
+}
+function confirmBox(title, msg, okText, danger) {
+  return new Promise(function (resolve) {
+    modalHook = resolve;
+    window._cf = function (v) { modalHook = null; closeModal(); resolve(v); };
+    openModal('<h3 class="text-xl font-extrabold text-ink mb-2">' + esc(title) + '</h3><p class="text-slate-600 leading-relaxed">' + msg + '</p>' +
+      '<div class="grid grid-cols-2 gap-3 mt-6"><button class="btn btn-ghost" onclick="_cf(false)">Batal</button>' +
+      '<button class="btn ' + (danger ? 'btn-danger' : 'btn-primary') + '" onclick="_cf(true)">' + esc(okText || 'Ya') + '</button></div>');
+  });
+}
+function setBusy(btn, busy, label) {
+  if (!btn) return;
+  if (busy) { btn.dataset.old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="inline-block w-4 h-4 border-2 border-white/60 border-t-white rounded-full animate-spin"></span> ' + (label || 'Menyimpan...'); }
+  else { btn.disabled = false; if (btn.dataset.old) btn.innerHTML = btn.dataset.old; }
+}
+
+/* ---------- Navigasi ---------- */
+var NAV = [
+  { id: 'dashboard', label: 'Dashboard', ico: 'home' },
+  { id: 'keluarga', label: 'Keluarga', ico: 'users' },
+  { id: 'input', label: 'Input Kas', ico: 'plus' },
+  { id: 'rekap', label: 'Rekap', ico: 'list' },
+  { id: 'riwayat', label: 'Riwayat', ico: 'clock' },
+  { id: 'laporan', label: 'Laporan', ico: 'doc' }
+];
+function buildNav() {
+  $('#sideNav').innerHTML = NAV.map(function (n) {
+    return '<button class="side-btn" data-nav="' + n.id + '" onclick="go(\'' + n.id + '\')">' + ico(n.ico) + n.label + '</button>';
+  }).join('');
+  $('#bottomNav').innerHTML = NAV.map(function (n) {
+    return '<button class="nav-btn flex flex-col items-center justify-center py-2 gap-0.5" data-nav="' + n.id + '" onclick="go(\'' + n.id + '\')">' + ico(n.ico, 'w-6 h-6') +
+      '<span class="text-[10.5px] font-semibold leading-none">' + n.label + '</span></button>';
+  }).join('');
+  $('#logoSide').innerHTML = ico('heart', 'w-6 h-6');
+  $('#logoTop').innerHTML = ico('heart', 'w-6 h-6');
+  $('#icoCogTop').innerHTML = ico('cog', 'w-6 h-6');
+  $('#icoCogSide').innerHTML = ico('cog');
+}
+function markNav() {
+  document.querySelectorAll('[data-nav]').forEach(function (b) { b.classList.toggle('active', b.dataset.nav === S.page); });
+}
+var LOADERS = {};
+function go(page, keepEdit) {
+  if (!keepEdit && page !== 'input') { S.editTrx = null; }
+  if (page === 'input' && !keepEdit) S.editTrx = null;
+  S.page = page; markNav(); window.scrollTo(0, 0);
+  LOADERS[page]();
+}
+function setView(html) { $('#view').innerHTML = '<div class="fade-up">' + html + '</div>'; }
+function skeleton() {
+  return '<div class="space-y-4"><div class="skel h-36"></div><div class="grid grid-cols-2 gap-3"><div class="skel h-24"></div><div class="skel h-24"></div></div><div class="skel h-56"></div><div class="skel h-40"></div></div>';
+}
+function viewError(e, retry) {
+  window._retry = retry;
+  setView('<div class="card p-6 text-center"><div class="mx-auto w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-3">' + ico('alert', 'w-7 h-7') + '</div>' +
+    '<h3 class="font-extrabold text-lg mb-1">Data belum bisa dimuat</h3><p class="text-slate-600 mb-4">' + esc(e.message) + '</p><button class="btn btn-primary" onclick="_retry()">Coba Lagi</button></div>');
+}
+function pageTitle(t, sub) { return '<div class="mb-4"><h1 class="text-2xl font-extrabold text-navy">' + t + '</h1>' + (sub ? '<p class="text-slate-500 text-sm mt-0.5">' + sub + '</p>' : '') + '</div>'; }
+
+/* ---------- Pemilih periode ---------- */
+function optBulan(sel, all) {
+  var h = all ? '<option value="0"' + (Number(sel) === 0 ? ' selected' : '') + '>Semua Bulan</option>' : '';
+  BULAN.forEach(function (b, i) { h += '<option value="' + (i + 1) + '"' + (Number(sel) === i + 1 ? ' selected' : '') + '>' + b + '</option>'; });
+  return h;
+}
+function optTahun(sel, all) {
+  var ys = S.years.slice(); if (sel && ys.indexOf(Number(sel)) < 0) ys.push(Number(sel)); ys.sort();
+  var h = all ? '<option value="0"' + (Number(sel) === 0 ? ' selected' : '') + '>Semua Tahun</option>' : '';
+  ys.forEach(function (y) { h += '<option value="' + y + '"' + (Number(sel) === y ? ' selected' : '') + '>' + y + '</option>'; });
+  return h;
+}
+function periodBar() {
+  return '<div class="grid grid-cols-2 gap-3 mb-4"><select id="pBulan" class="inp font-semibold" onchange="onPeriod()">' + optBulan(S.bulan) + '</select>' +
+    '<select id="pTahun" class="inp font-semibold" onchange="onPeriod()">' + optTahun(S.tahun) + '</select></div>';
+}
+function onPeriod() { S.bulan = Number($('#pBulan').value); S.tahun = Number($('#pTahun').value); LOADERS[S.page](); }
+
+/* =============================================================
+   DASHBOARD
+   ============================================================= */
+LOADERS.dashboard = function loadDashboard() {
+  setView(skeleton());
+  api('apiDashboard', S.bulan, S.tahun).then(renderDashboard).catch(function (e) { viewError(e, loadDashboard); });
+};
+function renderDashboard(d) {
+  var tot = d.sudah + d.belum, pct = tot ? Math.round(d.sudah / tot * 100) : 0;
+  var recent = d.recent.length ? d.recent.map(trxRow).join('') : '<p class="text-center text-slate-500 py-8">Belum ada transaksi tercatat.</p>';
+  setView(
+    pageTitle('Dashboard', 'Ringkasan kas keluarga besar') + periodBar() +
+    '<div class="rounded-3xl p-5 text-white mb-4 shadow-lg" style="background:linear-gradient(135deg,#1E3A8A,#2563EB);">' +
+      '<div class="flex items-center gap-2 text-blue-100 text-sm font-semibold">' + ico('wallet', 'w-5 h-5') + 'Uang masuk ' + BULAN[d.bulan - 1] + ' ' + d.tahun + '</div>' +
+      '<div class="text-3xl sm:text-4xl font-extrabold mt-1 tracking-tight">' + rp(d.totalBulan) + '</div>' +
+      '<div class="mt-3 pt-3 border-t border-white/20 flex justify-between text-sm"><span class="text-blue-100">Total sepanjang ' + d.tahun + '</span><span class="font-bold">' + rp(d.totalTahun) + '</span></div>' +
+    '</div>' +
+    '<div class="grid grid-cols-2 gap-3 mb-4">' +
+      '<div class="card p-4"><div class="text-xs font-bold text-emerald-600 uppercase">Sudah transfer</div><div class="text-3xl font-extrabold mt-1">' + d.sudah + '<span class="text-base text-slate-400 font-semibold"> / ' + tot + '</span></div><div class="text-xs text-slate-500">keluarga</div></div>' +
+      '<div class="card p-4"><div class="text-xs font-bold text-amber-600 uppercase">Belum transfer</div><div class="text-3xl font-extrabold mt-1">' + d.belum + '<span class="text-base text-slate-400 font-semibold"> / ' + tot + '</span></div><div class="text-xs text-slate-500">keluarga</div></div>' +
+    '</div>' +
+    '<div class="card p-4 mb-4"><div class="flex justify-between text-sm font-semibold mb-2"><span>Kelengkapan bulan ini</span><span class="text-primary">' + pct + '%</span></div>' +
+      '<div class="h-3 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-primary rounded-full" style="width:' + pct + '%"></div></div></div>' +
+    '<div class="card p-4 mb-4"><h3 class="font-extrabold text-ink mb-3">Pemasukan per Bulan ' + d.tahun + '</h3><div style="height:230px"><canvas id="chartBulanan"></canvas></div></div>' +
+    '<div class="card p-4 mb-4"><div class="flex items-center justify-between mb-1"><h3 class="font-extrabold text-ink">Transaksi Terbaru</h3>' +
+      '<button class="text-primary font-bold text-sm" onclick="go(\'riwayat\')">Lihat semua</button></div>' + recent + '</div>' +
+    '<button class="btn btn-primary w-full" onclick="go(\'input\')">' + ico('plus', 'w-5 h-5') + ' Catat Transfer Baru</button>'
+  );
+  drawChart(d);
+}
+function drawChart(d) {
+  if (S.chart) { S.chart.destroy(); S.chart = null; }
+  var cv = $('#chartBulanan');
+  if (!cv) return;
+  if (typeof Chart === 'undefined') { cv.parentNode.innerHTML = '<p class="text-slate-500 text-sm text-center py-10">Grafik tidak dapat dimuat (periksa koneksi internet).</p>'; return; }
+  S.chart = new Chart(cv, {
+    type: 'bar',
+    data: { labels: BULAN_S, datasets: [{ data: d.monthly, borderRadius: 8, backgroundColor: d.monthly.map(function (_, i) { return i === d.bulan - 1 ? '#1E3A8A' : '#93C5FD'; }) }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return rp(c.parsed.y); } } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return rpShort(v); } }, grid: { color: '#E2E8F0' } }, x: { grid: { display: false } } }
+    }
+  });
+}
+function trxRow(t) {
+  return '<div class="flex items-center gap-3 py-3 border-t border-slate-100 first:border-0">' +
+    '<div class="w-10 h-10 rounded-full bg-blue-100 text-primary flex items-center justify-center font-extrabold shrink-0">' + esc((t.namaKeluarga || '?').trim().charAt(0).toUpperCase()) + '</div>' +
+    '<div class="min-w-0 flex-1"><div class="font-bold truncate">' + esc(t.namaKeluarga) + (t.aktif ? '' : ' <span class="badge bg-slate-200 text-slate-600">NONAKTIF</span>') + '</div>' +
+    '<div class="text-xs text-slate-500">' + fmtTgl(t.tanggal) + ' • ' + esc(t.keterangan) + '</div></div>' +
+    '<div class="font-extrabold text-navy text-right">' + rp(t.nominal) + '</div></div>';
+}
+
+/* =============================================================
+   DATA KELUARGA
+   ============================================================= */
+LOADERS.keluarga = function loadKeluarga() {
+  setView(skeleton());
+  api('apiGetKeluarga').then(function (list) { S.keluarga = list; renderKeluarga(); }).catch(function (e) { viewError(e, loadKeluarga); });
+};
+function renderKeluarga() {
+  var aktif = S.keluarga.filter(function (f) { return f.status === 'AKTIF'; }).length;
+  var cards = S.keluarga.length ? S.keluarga.map(function (f) {
+    return '<div class="card p-4 flex gap-3"><div class="w-11 h-11 rounded-2xl bg-navy text-white font-extrabold flex items-center justify-center shrink-0">' + f.urut + '</div>' +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2 flex-wrap"><span class="font-extrabold text-lg leading-tight">' + esc(f.nama) + '</span>' +
+      '<span class="badge ' + (f.status === 'AKTIF' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600') + '">' + f.status + '</span></div>' +
+      '<div class="text-sm text-slate-600 mt-0.5">PJ: ' + (esc(f.pj) || '<span class="text-slate-400">-</span>') + '</div>' +
+      (f.wa ? '<a class="text-sm text-primary font-semibold inline-flex items-center gap-1 mt-0.5" target="_blank" rel="noopener" href="https://wa.me/' + esc(f.wa) + '">' + ico('phone', 'w-4 h-4') + esc(f.wa) + '</a>' : '') +
+      '<div class="flex gap-2 mt-3"><button class="btn btn-soft btn-sm" onclick="openKeluargaForm(\'' + esc(f.id) + '\')">' + ico('edit', 'w-4 h-4') + ' Edit</button>' +
+      '<button class="btn btn-ghost btn-sm text-red-600" onclick="hapusKeluarga(\'' + esc(f.id) + '\')">' + ico('trash', 'w-4 h-4') + ' Hapus</button></div></div></div>';
+  }).join('') : '<div class="card p-8 text-center"><div class="mx-auto w-14 h-14 rounded-full bg-blue-100 text-primary flex items-center justify-center mb-3">' + ico('users', 'w-7 h-7') + '</div>' +
+    '<h3 class="font-extrabold text-lg">Belum ada keluarga</h3><p class="text-slate-500 mb-4">Tambahkan keluarga pertama untuk mulai mencatat kas.</p></div>';
+  setView(pageTitle('Data Keluarga', S.keluarga.length + ' keluarga • ' + aktif + ' aktif') +
+    '<button class="btn btn-primary w-full mb-4" onclick="openKeluargaForm()">' + ico('plus', 'w-5 h-5') + ' Tambah Keluarga</button><div class="space-y-3">' + cards + '</div>');
+}
+function openKeluargaForm(id) {
+  var f = id ? S.keluarga.filter(function (x) { return x.id === id; })[0] : null;
+  var nextUrut = S.keluarga.reduce(function (m, x) { return Math.max(m, x.urut); }, 0) + 1;
+  window._kfId = f ? f.id : '';
+  openModal('<div class="flex items-center justify-between mb-4"><h3 class="text-xl font-extrabold text-navy">' + (f ? 'Edit Keluarga' : 'Tambah Keluarga') + '</h3>' +
+    '<button class="p-2 text-slate-500" onclick="closeModal(true)">' + ico('x') + '</button></div>' +
+    '<div class="space-y-3">' +
+    '<div><label class="lbl">Nama keluarga *</label><input id="kfNama" class="inp" maxlength="80" placeholder="Contoh: Keluarga Pak Ahmad" value="' + esc(f ? f.nama : '') + '"></div>' +
+    '<div class="grid grid-cols-3 gap-3"><div class="col-span-1"><label class="lbl">No. urut</label><input id="kfUrut" type="number" min="1" class="inp" value="' + (f ? f.urut : nextUrut) + '"></div>' +
+    '<div class="col-span-2"><label class="lbl">Status</label><select id="kfStatus" class="inp"><option value="AKTIF"' + (!f || f.status === 'AKTIF' ? ' selected' : '') + '>AKTIF</option><option value="NONAKTIF"' + (f && f.status === 'NONAKTIF' ? ' selected' : '') + '>NONAKTIF</option></select></div></div>' +
+    '<div><label class="lbl">Penanggung jawab</label><input id="kfPj" class="inp" maxlength="80" placeholder="Nama penanggung jawab" value="' + esc(f ? f.pj : '') + '"></div>' +
+    '<div><label class="lbl">Nomor WhatsApp (opsional)</label><input id="kfWa" class="inp" inputmode="tel" placeholder="08xxxxxxxxxx" value="' + esc(f ? f.wa : '') + '"></div>' +
+    '</div><div class="grid grid-cols-2 gap-3 mt-5"><button class="btn btn-ghost" onclick="closeModal(true)">Batal</button><button id="kfSave" class="btn btn-primary" onclick="saveKeluarga()">Simpan</button></div>');
+  setTimeout(function () { var e = $('#kfNama'); if (e) e.focus(); }, 100);
+}
+function saveKeluarga() {
+  var nama = $('#kfNama').value.trim();
+  if (!nama) { toast('Nama keluarga wajib diisi.', 'err'); return; }
+  var btn = $('#kfSave'); setBusy(btn, true);
+  api('apiSaveKeluarga', { id: window._kfId, nama: nama, pj: $('#kfPj').value, wa: $('#kfWa').value, status: $('#kfStatus').value, urut: $('#kfUrut').value })
+    .then(function (list) { S.keluarga = list; closeModal(); toast('Data keluarga berhasil disimpan.'); renderKeluarga(); })
+    .catch(function (e) { setBusy(btn, false); toast(e.message, 'err'); });
+}
+function hapusKeluarga(id) {
+  var f = S.keluarga.filter(function (x) { return x.id === id; })[0]; if (!f) return;
+  confirmBox('Hapus keluarga?', 'Data <b>' + esc(f.nama) + '</b> akan dihapus permanen. Keluarga yang sudah punya transaksi tidak bisa dihapus (ubah menjadi NONAKTIF).', 'Ya, Hapus', true).then(function (ok) {
+    if (!ok) return;
+    api('apiDeleteKeluarga', id).then(function (list) { S.keluarga = list; toast('Keluarga berhasil dihapus.'); renderKeluarga(); })
+      .catch(function (e) { toast(e.message, 'err'); });
+  });
+}
+
+/* =============================================================
+   INPUT TRANSAKSI
+   ============================================================= */
+LOADERS.input = function loadInput() {
+  setView(skeleton());
+  api('apiGetKeluarga').then(function (list) { S.keluarga = list; renderInput(); }).catch(function (e) { viewError(e, loadInput); });
+};
+function renderInput() {
+  var e = S.editTrx;
+  var list = S.keluarga.filter(function (f) { return f.status === 'AKTIF' || (e && f.id === e.idKeluarga); });
+  if (!list.length) {
+    setView(pageTitle('Input Kas') + '<div class="card p-8 text-center"><h3 class="font-extrabold text-lg mb-1">Belum ada keluarga aktif</h3><p class="text-slate-500 mb-4">Tambahkan data keluarga terlebih dulu.</p><button class="btn btn-primary" onclick="go(\'keluarga\')">Ke Data Keluarga</button></div>');
+    return;
+  }
+  var tgl = e ? e.tanggal : S.now.tanggal;
+  var bln = e ? e.bulan : Number(tgl.substr(5, 2)), thn = e ? e.tahun : Number(tgl.substr(0, 4));
+  var famOpts = '<option value="">— Pilih keluarga —</option>' + list.map(function (f) {
+    return '<option value="' + esc(f.id) + '"' + (e && e.idKeluarga === f.id ? ' selected' : '') + '>' + f.urut + '. ' + esc(f.nama) + (f.status === 'AKTIF' ? '' : ' (nonaktif)') + '</option>';
+  }).join('');
+  var saved = S.lastSaved && !e ? '<div class="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 mb-4 flex gap-3 fade-up"><span class="mt-0.5">' + ico('check', 'w-5 h-5') + '</span><div class="text-sm"><b>Tersimpan:</b> ' +
+    esc(S.lastSaved.namaKeluarga) + ' — ' + rp(S.lastSaved.nominal) + ' untuk ' + BULAN[S.lastSaved.bulan - 1] + ' ' + S.lastSaved.tahun + '. <a class="underline font-bold cursor-pointer" onclick="go(\'riwayat\')">Lihat riwayat</a></div></div>' : '';
+  setView(pageTitle(e ? 'Edit Transaksi' : 'Input Transaksi Kas', e ? 'Ubah data transfer lalu simpan' : 'Catat uang kas yang masuk') + saved +
+    '<div class="card p-5 space-y-4">' +
+    '<div><label class="lbl">Nama keluarga *</label><select id="tFam" class="inp font-semibold">' + famOpts + '</select></div>' +
+    '<div><label class="lbl">Nominal transfer (Rp) *</label><input id="tNom" class="inp text-2xl font-extrabold text-navy" style="min-height:60px" inputmode="numeric" placeholder="0" value="' + (e ? String(e.nominal).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '') + '" oninput="fmtNomInput(this)"></div>' +
+    '<div><label class="lbl">Tanggal transfer *</label><input id="tTgl" type="date" class="inp" value="' + esc(tgl) + '" onchange="onTglChange()"></div>' +
+    '<div class="grid grid-cols-2 gap-3"><div><label class="lbl">Bulan pembayaran *</label><select id="tBln" class="inp">' + optBulan(bln) + '</select></div>' +
+    '<div><label class="lbl">Tahun pembayaran *</label><select id="tThn" class="inp">' + optTahun(thn) + '</select></div></div>' +
+    '<div><label class="lbl">Keterangan</label><input id="tKet" class="inp" maxlength="100" list="ketList" value="' + esc(e ? e.keterangan : 'Kas Bulanan') + '"><datalist id="ketList"><option value="Kas Bulanan"><option value="Kas Tambahan"><option value="Donasi"></datalist></div>' +
+    '<div><label class="lbl">Catatan (opsional)</label><textarea id="tCat" rows="2" maxlength="300" class="inp" placeholder="Catatan tambahan...">' + esc(e ? e.catatan : '') + '</textarea></div>' +
+    '<div class="grid ' + (e ? 'grid-cols-2' : 'grid-cols-1') + ' gap-3 pt-1">' + (e ? '<button class="btn btn-ghost" onclick="S.editTrx=null;go(\'riwayat\')">Batal</button>' : '') +
+    '<button id="tSave" class="btn btn-primary" onclick="submitTrx()">' + ico('check', 'w-5 h-5') + (e ? ' Simpan Perubahan' : ' Simpan Transaksi') + '</button></div></div>');
+}
+function fmtNomInput(el) { var n = parseNom(el.value); el.value = n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; }
+function onTglChange() {
+  var v = $('#tTgl').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  $('#tBln').value = String(Number(v.substr(5, 2)));
+  var y = Number(v.substr(0, 4)), sel = $('#tThn');
+  if (!Array.prototype.some.call(sel.options, function (o) { return Number(o.value) === y; })) { var o = document.createElement('option'); o.value = y; o.textContent = y; sel.appendChild(o); }
+  sel.value = String(y);
+}
+function submitTrx() {
+  var e = S.editTrx;
+  var p = { id: e ? e.id : '', tanggal: $('#tTgl').value, bulan: Number($('#tBln').value), tahun: Number($('#tThn').value), idKeluarga: $('#tFam').value, nominal: parseNom($('#tNom').value), keterangan: $('#tKet').value.trim(), catatan: $('#tCat').value.trim() };
+  if (!p.idKeluarga) { toast('Pilih nama keluarga terlebih dulu.', 'err'); return; }
+  if (!p.nominal || p.nominal <= 0) { toast('Nominal transfer harus lebih dari nol.', 'err'); return; }
+  if (!p.tanggal) { toast('Tanggal transfer wajib diisi.', 'err'); return; }
+  var btn = $('#tSave'); setBusy(btn, true);
+  api('apiSaveTransaksi', p).then(function (saved) {
+    toast(e ? 'Transaksi berhasil diperbarui.' : 'Transaksi berhasil disimpan.');
+    if (e) { S.editTrx = null; S.lastSaved = null; go('riwayat'); return; }
+    S.lastSaved = saved; renderInput();
+  }).catch(function (err) { setBusy(btn, false); toast(err.message, 'err'); });
+}
+
+/* =============================================================
+   REKAP BULANAN
+   ============================================================= */
+LOADERS.rekap = function loadRekap() {
+  setView(skeleton());
+  api('apiRekap', S.bulan, S.tahun).then(function (rk) { S.rekapData = rk; renderRekap(rk); }).catch(function (e) { viewError(e, loadRekap); });
+};
+function badgeStatus(s) { return s === 'SUDAH TRANSFER' ? '<span class="badge bg-emerald-100 text-emerald-700">SUDAH TRANSFER</span>' : '<span class="badge bg-amber-100 text-amber-700">BELUM TRANSFER</span>'; }
+function renderRekap(rk) {
+  var rows = rk.rows.length ? rk.rows.map(function (r) {
+    return '<tr><td>' + r.no + '</td><td class="font-bold">' + esc(r.nama) + (r.aktif ? '' : ' <span class="badge bg-slate-200 text-slate-600">NONAKTIF</span>') + '</td><td class="num">' + r.jumlah + 'x</td><td class="num font-bold">' + rp(r.total) + '</td><td>' + badgeStatus(r.status) + '</td></tr>';
+  }).join('') : '<tr><td colspan="5" class="text-center text-slate-500 py-8">Belum ada keluarga aktif.</td></tr>';
+  setView(pageTitle('Rekap Bulanan', BULAN[rk.bulan - 1] + ' ' + rk.tahun) + periodBar() +
+    '<div class="card overflow-hidden mb-4"><div class="overflow-x-auto"><table class="tbl w-full min-w-[520px]"><thead><tr><th>No</th><th>Nama Keluarga</th><th class="num">Jumlah Transfer</th><th class="num">Total Uang Masuk</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+    '<div class="rounded-3xl p-5 text-white mb-4" style="background:linear-gradient(135deg,#1E3A8A,#2563EB);"><div class="text-sm text-blue-100 font-semibold">Total seluruh uang masuk</div><div class="text-3xl font-extrabold">' + rp(rk.totalMasuk) + '</div></div>' +
+    '<div class="grid grid-cols-2 gap-3 mb-4"><div class="card p-4"><div class="text-xs font-bold text-emerald-600 uppercase">Sudah transfer</div><div class="text-3xl font-extrabold">' + rk.sudah + '</div></div>' +
+    '<div class="card p-4"><div class="text-xs font-bold text-amber-600 uppercase">Belum transfer</div><div class="text-3xl font-extrabold">' + rk.belum + '</div></div></div>' +
+    '<div class="grid grid-cols-2 gap-3"><button class="btn btn-primary" onclick="go(\'laporan\')">' + ico('doc', 'w-5 h-5') + ' Buat Laporan</button><button class="btn btn-soft" onclick="exportExcel()">' + ico('down', 'w-5 h-5') + ' Export Excel</button></div>');
+}
+
+/* =============================================================
+   RIWAYAT TRANSAKSI
+   ============================================================= */
+LOADERS.riwayat = function loadRiwayat() {
+  var R = S.riwayat;
+  setView(skeleton());
+  api('apiTransaksi', R.bulan, R.tahun).then(function (d) { R.data = d; R.limit = 50; renderRiwayat(); }).catch(function (e) { viewError(e, loadRiwayat); });
+};
+function renderRiwayat() {
+  var R = S.riwayat;
+  setView(pageTitle('Riwayat Transaksi', 'Semua uang kas yang pernah dicatat') +
+    '<div class="card p-4 mb-4 space-y-3"><div class="relative"><span class="absolute left-3 top-3.5 text-slate-400">' + ico('search', 'w-5 h-5') + '</span>' +
+    '<input id="rQ" class="inp pl-11" placeholder="Cari nama keluarga / keterangan / nominal" value="' + esc(R.q) + '" oninput="onRiwayatSearch()"></div>' +
+    '<div class="grid grid-cols-2 gap-3"><select id="rBln" class="inp font-semibold" onchange="onRiwayatFilter()">' + optBulan(R.bulan, true) + '</select><select id="rThn" class="inp font-semibold" onchange="onRiwayatFilter()">' + optTahun(R.tahun, true) + '</select></div></div>' +
+    '<div id="rList"></div>');
+  renderRiwayatList();
+}
+function filteredRiwayat() {
+  var R = S.riwayat, q = R.q.trim().toLowerCase();
+  return (R.data ? R.data.items : []).filter(function (t) {
+    if (!q) return true;
+    return (t.namaKeluarga + ' ' + t.keterangan + ' ' + t.catatan + ' ' + t.nominal + ' ' + rp(t.nominal) + ' ' + BULAN[t.bulan - 1]).toLowerCase().indexOf(q) >= 0;
+  });
+}
+function renderRiwayatList() {
+  var R = S.riwayat, list = filteredRiwayat(), total = 0;
+  list.forEach(function (t) { total += t.nominal; });
+  var shown = list.slice(0, R.limit);
+  var h = '<div class="flex items-center justify-between text-sm mb-2 px-1"><span class="text-slate-600 font-semibold">' + list.length + ' transaksi</span><span class="font-extrabold text-navy">Total ' + rp(total) + '</span></div>';
+  if (!list.length) h += '<div class="card p-8 text-center text-slate-500">Tidak ada transaksi yang cocok.</div>';
+  else {
+    h += '<div class="space-y-3">' + shown.map(function (t) {
+      return '<div class="card p-4"><div class="flex justify-between gap-3"><div class="min-w-0"><div class="font-extrabold truncate">' + esc(t.namaKeluarga) + (t.aktif ? '' : ' <span class="badge bg-slate-200 text-slate-600">NONAKTIF</span>') + '</div>' +
+        '<div class="text-xs text-slate-500 mt-0.5">' + fmtTgl(t.tanggal) + '</div></div><div class="text-right font-extrabold text-navy text-lg">' + rp(t.nominal) + '</div></div>' +
+        '<div class="flex flex-wrap items-center gap-2 mt-2"><span class="badge bg-blue-100 text-navy">' + BULAN[t.bulan - 1] + ' ' + t.tahun + '</span><span class="text-sm text-slate-600">' + esc(t.keterangan) + '</span></div>' +
+        (t.catatan ? '<div class="text-sm text-slate-500 mt-1">Catatan: ' + esc(t.catatan) + '</div>' : '') +
+        '<div class="flex gap-2 mt-3"><button class="btn btn-soft btn-sm" onclick="editTrx(\'' + esc(t.id) + '\')">' + ico('edit', 'w-4 h-4') + ' Edit</button>' +
+        '<button class="btn btn-ghost btn-sm text-red-600" onclick="hapusTrx(\'' + esc(t.id) + '\')">' + ico('trash', 'w-4 h-4') + ' Hapus</button></div></div>';
+    }).join('') + '</div>';
+    if (list.length > shown.length) h += '<button class="btn btn-ghost w-full mt-4" onclick="S.riwayat.limit+=50;renderRiwayatList()">Tampilkan lebih banyak (' + (list.length - shown.length) + ')</button>';
+  }
+  $('#rList').innerHTML = h;
+}
+var onRiwayatSearch = debounce(function () { S.riwayat.q = $('#rQ').value; S.riwayat.limit = 50; renderRiwayatList(); }, 150);
+function onRiwayatFilter() { S.riwayat.bulan = Number($('#rBln').value); S.riwayat.tahun = Number($('#rThn').value); S.riwayat.q = $('#rQ').value; LOADERS.riwayat(); }
+function editTrx(id) {
+  var t = (S.riwayat.data ? S.riwayat.data.items : []).filter(function (x) { return x.id === id; })[0]; if (!t) return;
+  S.editTrx = t; S.lastSaved = null; go('input', true);
+}
+function hapusTrx(id) {
+  var t = (S.riwayat.data ? S.riwayat.data.items : []).filter(function (x) { return x.id === id; })[0]; if (!t) return;
+  confirmBox('Hapus transaksi?', 'Transaksi <b>' + esc(t.namaKeluarga) + '</b> sebesar <b>' + rp(t.nominal) + '</b> (' + fmtTgl(t.tanggal) + ') akan dihapus permanen.', 'Ya, Hapus', true).then(function (ok) {
+    if (!ok) return;
+    api('apiDeleteTransaksi', id).then(function () { toast('Transaksi berhasil dihapus.'); LOADERS.riwayat(); }).catch(function (e) { toast(e.message, 'err'); });
+  });
+}
+
+/* =============================================================
+   LAPORAN (WhatsApp, Excel, PDF)
+   ============================================================= */
+LOADERS.laporan = function loadLaporan() {
+  setView(skeleton());
+  api('apiLaporan', S.bulan, S.tahun).then(function (d) { S.lap = d; renderLaporan(); }).catch(function (e) { viewError(e, loadLaporan); });
+};
+function lapText() { return S.lapBelum ? S.lap.textWithBelum : S.lap.text; }
+function renderLaporan() {
+  var d = S.lap;
+  setView(pageTitle('Laporan Kas', 'Siap dibagikan ke WhatsApp keluarga') + periodBar() +
+    '<div class="card p-5 mb-4"><pre id="lapPre" class="report"></pre></div>' +
+    '<label class="flex items-center gap-3 card p-4 mb-4 cursor-pointer"><input type="checkbox" id="lapBelum" class="w-6 h-6 accent-blue-600" ' + (S.lapBelum ? 'checked' : '') + ' onchange="onLapBelum()"><span class="font-semibold">Sertakan daftar keluarga yang belum transfer</span></label>' +
+    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+    '<button class="btn btn-ghost" onclick="copyLaporan()">' + ico('copy', 'w-5 h-5') + ' Salin Laporan</button>' +
+    '<a id="waBtn" class="btn btn-wa" target="_blank" rel="noopener" href="#">' + ico('wa', 'w-5 h-5') + ' Bagikan ke WhatsApp</a>' +
+    '<button class="btn btn-soft" onclick="exportExcel()">' + ico('down', 'w-5 h-5') + ' Export Excel</button>' +
+    '<button class="btn btn-primary" onclick="printLaporan()">' + ico('print', 'w-5 h-5') + ' Cetak / Simpan PDF</button></div>');
+  refreshLapText();
+}
+function refreshLapText() {
+  $('#lapPre').textContent = lapText();
+  $('#waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(lapText());
+}
+function onLapBelum() { S.lapBelum = $('#lapBelum').checked; refreshLapText(); }
+function copyLaporan() {
+  var text = lapText();
+  function fallback() {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove();
+    toast(ok ? 'Laporan berhasil disalin.' : 'Gagal menyalin. Tekan lama teks laporan lalu pilih Salin.', ok ? 'ok' : 'err');
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Laporan berhasil disalin.'); }).catch(fallback);
+  else fallback();
+}
+function printLaporan() {
+  var d = S.lap, rk = d.rekap;
+  var w = window.open('', '_blank');
+  if (!w) { toast('Izinkan pop-up pada browser untuk mencetak laporan.', 'err'); return; }
+  var rows = rk.rows.map(function (r) { return '<tr><td>' + r.no + '</td><td>' + esc(r.nama) + '</td><td class="n">' + r.jumlah + 'x</td><td class="n">' + rp(r.total) + '</td><td>' + r.status + '</td></tr>'; }).join('');
+  var st = d.settings;
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Laporan Kas ' + esc(d.periode) + '</title><style>' +
+    'body{font-family:Arial,Helvetica,sans-serif;color:#1E293B;margin:32px}h1{color:#1E3A8A;margin:0;font-size:22px}h2{margin:2px 0 18px;font-size:16px;color:#2563EB}' +
+    'table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th{background:#1E3A8A;color:#fff;text-align:left;padding:8px}td{padding:8px;border-bottom:1px solid #CBD5E1}.n{text-align:right}' +
+    '.tot{font-size:18px;font-weight:bold;color:#1E3A8A;margin:14px 0}.foot{margin-top:24px;font-size:13px;line-height:1.6}</style></head><body>' +
+    '<h1>LAPORAN KAS KELUARGA BESAR</h1><h2>BULAN ' + esc(d.periode.toUpperCase()) + '</h2>' +
+    '<table><thead><tr><th>No</th><th>Nama Keluarga</th><th class="n">Jumlah Transfer</th><th class="n">Total Uang Masuk</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="tot">TOTAL UANG MASUK: ' + rp(rk.totalMasuk) + '</div>' +
+    '<div>Keluarga yang sudah transfer: <b>' + rk.sudah + '</b><br>Keluarga yang belum transfer: <b>' + rk.belum + '</b></div>' +
+    '<div class="foot">Terima kasih atas partisipasi seluruh keluarga.<br>Semoga kas ini membawa manfaat dan semakin mempererat kebersamaan keluarga besar.' +
+    ((st.namaRekening || st.nomorRekening) ? '<br><br>Rekening kas: ' + esc([st.namaRekening, st.nomorRekening].filter(Boolean).join(' - ')) : '') +
+    (st.namaPengurus ? '<br>Pengurus: ' + esc(st.namaPengurus) : '') + '</div></body></html>');
+  w.document.close(); w.focus();
+  setTimeout(function () { try { w.print(); } catch (e) {} }, 500);
+}
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { toast('Library Excel belum termuat. Periksa koneksi internet.', 'err'); return; }
+  Promise.all([api('apiRekap', S.bulan, S.tahun), api('apiTransaksi', S.bulan, S.tahun)]).then(function (res) {
+    var rk = res[0], tx = res[1], periode = BULAN[S.bulan - 1] + ' ' + S.tahun;
+    var a = [['REKAP KAS KELUARGA BESAR'], ['Bulan ' + periode], [], ['No', 'Nama Keluarga', 'Jumlah Transfer', 'Total Uang Masuk', 'Status']];
+    rk.rows.forEach(function (r) { a.push([r.no, r.nama, r.jumlah, r.total, r.status]); });
+    a.push([], ['', 'TOTAL UANG MASUK', '', rk.totalMasuk], ['', 'Keluarga sudah transfer', '', rk.sudah], ['', 'Keluarga belum transfer', '', rk.belum]);
+    var b = [['Tanggal', 'Nama Keluarga', 'Nominal', 'Bulan Pembayaran', 'Tahun', 'Keterangan', 'Catatan']];
+    tx.items.forEach(function (t) { b.push([t.tanggal, t.namaKeluarga, t.nominal, BULAN[t.bulan - 1], t.tahun, t.keterangan, t.catatan]); });
+    var ws1 = XLSX.utils.aoa_to_sheet(a), ws2 = XLSX.utils.aoa_to_sheet(b);
+    ws1['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 16 }, { wch: 20 }, { wch: 18 }];
+    ws2['!cols'] = [{ wch: 12 }, { wch: 28 }, { wch: 16 }, { wch: 18 }, { wch: 8 }, { wch: 24 }, { wch: 30 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws1, 'Rekap'); XLSX.utils.book_append_sheet(wb, ws2, 'Transaksi');
+    XLSX.writeFile(wb, 'Kas_Keluarga_' + BULAN[S.bulan - 1] + '_' + S.tahun + '.xlsx');
+    toast('File Excel berhasil dibuat.');
+  }).catch(function (e) { toast(e.message, 'err'); });
+}
+
+/* =============================================================
+   PENGATURAN
+   ============================================================= */
+function openSettings() {
+  var s = S.settings;
+  openModal('<div class="flex items-center justify-between mb-4"><h3 class="text-xl font-extrabold text-navy">Pengaturan</h3><button class="p-2 text-slate-500" onclick="closeModal(true)">' + ico('x') + '</button></div>' +
+    '<div class="space-y-3"><div><label class="lbl">Nama aplikasi</label><input id="sApp" class="inp" maxlength="60" value="' + esc(s.namaAplikasi) + '"></div>' +
+    '<div><label class="lbl">Nama rekening kas</label><input id="sRek" class="inp" maxlength="100" placeholder="Contoh: BCA a.n. Nama Pengurus" value="' + esc(s.namaRekening) + '"></div>' +
+    '<div><label class="lbl">Nomor rekening</label><input id="sNo" class="inp" inputmode="numeric" maxlength="40" value="' + esc(s.nomorRekening) + '"></div>' +
+    '<div><label class="lbl">Nama pengurus</label><input id="sPeng" class="inp" maxlength="80" value="' + esc(s.namaPengurus) + '"></div></div>' +
+    '<p class="text-xs text-slate-500 mt-3">Rekening dan nama pengurus akan muncul di bagian bawah laporan.</p>' +
+    (window.KK_STANDALONE ? '<button class="btn btn-ghost btn-sm w-full mt-3" onclick="kkReset()">Ganti URL Server / PIN</button>' : '') +
+    '<div class="grid grid-cols-2 gap-3 mt-5"><button class="btn btn-ghost" onclick="closeModal(true)">Batal</button><button id="sSave" class="btn btn-primary" onclick="saveSettings()">Simpan</button></div>');
+}
+function saveSettings() {
+  var btn = $('#sSave'); setBusy(btn, true);
+  api('apiSaveSettings', { namaAplikasi: $('#sApp').value, namaRekening: $('#sRek').value, nomorRekening: $('#sNo').value, namaPengurus: $('#sPeng').value })
+    .then(function (st) { S.settings = st; applyBrand(); closeModal(); toast('Pengaturan berhasil disimpan.'); if (S.page === 'laporan') LOADERS.laporan(); })
+    .catch(function (e) { setBusy(btn, false); toast(e.message, 'err'); });
+}
+function applyBrand() {
+  document.querySelectorAll('.appName').forEach(function (el) { el.textContent = S.settings.namaAplikasi || 'KELUARGA KITA'; });
+  document.title = (S.settings.namaAplikasi || 'KELUARGA KITA') + ' – Kas Bersama';
+}
+
+/* =============================================================
+   START
+   ============================================================= */
+function init() {
+  buildNav(); markNav(); setView(skeleton());
+  api('apiBootstrap').then(function (b) {
+    S.settings = b.settings; S.keluarga = b.keluarga; S.years = b.years; S.now = b.now;
+    S.bulan = b.now.bulan; S.tahun = b.now.tahun;
+    applyBrand(); go('dashboard');
+  }).catch(function (e) { viewError(e, init); });
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
