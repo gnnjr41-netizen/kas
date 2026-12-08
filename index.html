@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KELUARGA KITA – Kas Bersama</title>
+<title>GEN 2 SACHMAR – Kas Bersama</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -63,7 +63,7 @@
     <div class="flex items-center gap-3 mb-8 mt-2">
       <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center" id="logoSide"></div>
       <div>
-        <div class="font-extrabold tracking-wide leading-tight appName">KELUARGA KITA</div>
+        <div class="font-extrabold tracking-wide leading-tight appName">GEN 2 SACHMAR</div>
         <div class="text-[11px] text-blue-200 leading-tight">Kas Bersama</div>
       </div>
     </div>
@@ -80,7 +80,7 @@
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center" id="logoTop"></div>
         <div>
-          <div class="font-extrabold tracking-wide leading-tight appName">KELUARGA KITA</div>
+          <div class="font-extrabold tracking-wide leading-tight appName">GEN 2 SACHMAR</div>
           <div class="text-[11px] text-blue-100 leading-tight">Transparansi Kas, Kebersamaan Keluarga.</div>
         </div>
       </div>
@@ -121,7 +121,7 @@
       o.style.cssText = 'position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#1E3A8A,#2563EB);font-family:Inter,system-ui,sans-serif';
       o.innerHTML =
         '<div style="background:#fff;border-radius:24px;padding:28px 22px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)">' +
-        '<div style="font-size:26px;font-weight:800;color:#1E3A8A;letter-spacing:.5px">KELUARGA KITA</div>' +
+        '<div style="font-size:26px;font-weight:800;color:#1E3A8A;letter-spacing:.5px">' + String(ls('kk_nama') || 'GEN 2 SACHMAR').replace(/</g, '&lt;') + '</div>' +
         '<div style="font-size:13px;color:#64748B;margin:4px 0 20px">Transparansi Kas, Kebersamaan Keluarga.</div>' +
         (needUrl ? '<input id="kkUrl" type="url" placeholder="URL Web App (/exec)" style="width:100%;box-sizing:border-box;min-height:50px;border:1.5px solid #CBD5E1;border-radius:14px;padding:0 14px;font-size:15px;margin-bottom:12px">' : '') +
         '<input id="kkPin" type="password" autocomplete="current-password" placeholder="Masukkan PIN" style="width:100%;box-sizing:border-box;min-height:56px;border:1.5px solid #CBD5E1;border-radius:14px;padding:0 14px;font-size:22px;text-align:center;letter-spacing:4px">' +
@@ -183,14 +183,14 @@
 </script>
 <script>
 /* =============================================================
-   KELUARGA KITA – Frontend
+   GEN 2 SACHMAR – Frontend
    Semua komunikasi ke backend lewat api() -> google.script.run
    ============================================================= */
 var BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 var BULAN_S = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
 var S = {
-  settings: { namaAplikasi: 'KELUARGA KITA', namaRekening: '', nomorRekening: '', namaPengurus: '' },
+  settings: { namaAplikasi: 'GEN 2 SACHMAR', namaRekening: '', nomorRekening: '', namaPengurus: '' },
   keluarga: [], years: [], now: { tanggal: '', bulan: 1, tahun: 2026 },
   bulan: 1, tahun: 2026, page: 'dashboard',
   editTrx: null, lastSaved: null,
@@ -743,8 +743,9 @@ function saveNewPin() {
     .catch(function (e) { setBusy(btn, false); toast(e.message, 'err'); });
 }
 function applyBrand() {
-  document.querySelectorAll('.appName').forEach(function (el) { el.textContent = S.settings.namaAplikasi || 'KELUARGA KITA'; });
-  document.title = (S.settings.namaAplikasi || 'KELUARGA KITA') + ' – Kas Bersama';
+  try { if (S.settings.namaAplikasi) localStorage.setItem('kk_nama', S.settings.namaAplikasi); } catch (e) {}
+  document.querySelectorAll('.appName').forEach(function (el) { el.textContent = S.settings.namaAplikasi || 'GEN 2 SACHMAR'; });
+  document.title = (S.settings.namaAplikasi || 'GEN 2 SACHMAR') + ' – Kas Bersama';
 }
 
 /* =============================================================
@@ -752,6 +753,7 @@ function applyBrand() {
    ============================================================= */
 function init() {
   buildNav(); markNav(); setView(skeleton());
+  try { var nm = localStorage.getItem('kk_nama'); if (nm) { S.settings.namaAplikasi = nm; applyBrand(); } } catch (e) {}
   api('apiBootstrap').then(function (b) {
     S.settings = b.settings; S.keluarga = b.keluarga; S.years = b.years; S.now = b.now;
     S.bulan = b.now.bulan; S.tahun = b.now.tahun;
